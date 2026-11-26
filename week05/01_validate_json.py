@@ -6,11 +6,13 @@ REQUIRED_FIELDS = {
     "日期": str,
     "商品": str,
     "金额": (int, float),
-    "发货承诺": str,
+    "发货承诺": (str, type(None)),
 }
 
 
-def validate_answer(text: str) -> tuple[bool, str, dict | None]:
+def validate_answer(
+    text: str, expected: dict | None = None
+) -> tuple[bool, str, dict | None]:
     """验证模型输出是否是合格的结构化结果。"""
 
     # 第一步：尝试解析 JSON
@@ -33,6 +35,14 @@ def validate_answer(text: str) -> tuple[bool, str, dict | None]:
         if not isinstance(data[field], expected_type):
             return False, f"字段「{field}」类型错误", data
 
+    if expected is not None:
+        for field, expected_value in expected.items():
+            if data[field] != expected_value:
+                return False, (
+                    f"字段「{field}」内容错误："
+                    f"预期 {expected_value!r}，实际 {data[field]!r}"
+                ), data
+            
     return True, "通过", data
 
 
@@ -47,9 +57,23 @@ tests = [
         "金额": "2999元",
         "发货承诺": "7天内发货"
       }''',
-      '{"姓名":"张三","日期":"2026年11月20日","商品":"显示器","金额":2999,"发货承诺":"7天内发货"}',
+      '{"姓名":"王五","日期":"2026年11月21日","商品":"鼠标","金额":89.90,"发货承诺":"2天内发货"}',
+      '{"姓名":"赵六","日期":"2026年11月22日","商品":"键盘","金额":199,"发货承诺":null}',
 ]
 
 for text in tests:
     ok, reason, data = validate_answer(text)
     print(f"通过={ok} | 原因={reason} | 数据={data}")
+
+
+expected_zhang = {
+    "姓名": "张三",
+    "日期": "2026年11月20日",
+    "商品": "显示器",
+    "金额": 2999,
+    "发货承诺": "7天内发货",
+}
+
+wrong_answer = {**expected_zhang, "金额": 199}
+ok, reason, _ = validate_answer(json.dumps(wrong_answer), expected_zhang)
+print(ok, reason)
