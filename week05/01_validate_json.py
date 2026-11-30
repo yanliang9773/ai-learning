@@ -74,6 +74,46 @@ expected_zhang = {
     "发货承诺": "7天内发货",
 }
 
+expected_wang = {
+    "姓名": "王五",
+    "日期": "2026年11月21日",
+    "商品": "鼠标",
+    "金额": 89.90,
+    "发货承诺": "2天内发货",
+}
+
+expected_zhao = {
+    "姓名": "赵六",
+    "日期": "2026年11月22日",
+    "商品": "键盘",
+    "金额": 199,
+    "发货承诺": None,
+}
+
 wrong_answer = {**expected_zhang, "金额": 199}
 ok, reason, _ = validate_answer(json.dumps(wrong_answer), expected_zhang)
 print(ok, reason)
+
+
+from pathlib import Path
+
+answers_dir = Path(__file__).resolve().parent / "answers"
+cases = {
+    "zhang": expected_zhang,
+    "wang": expected_wang,
+    "zhao": expected_zhao,
+}
+passed = {"A": 0, "B": 0}
+
+for case_id, expected in cases.items():
+    for version in ("A", "B"):
+        path = answers_dir / f"{case_id}_{version}.txt"
+        text = path.read_text(encoding="utf-8-sig")
+        ok, reason, _ = validate_answer(text, expected)
+
+        if ok:
+            passed[version] += 1
+        print(f"{case_id} / {version}: {reason}")
+
+for version, count in passed.items():
+    print(f"Prompt {version}: {count}/{len(cases)} 通过")
