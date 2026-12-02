@@ -33,22 +33,59 @@ def retrieve(query: str, passages: list[str], top_k: int = 2):
         reverse=True,
     )
 
+
     return [
         (score, passages[index])
         for index, score in ranked[:top_k]
-        if score > 0
+        if score >= 0
     ]
 
 
-path, passages = load_passages()
 
-questions = [
-    "现货付款后多久寄出？",
-    "商家什么时候把商品发出来？",
-    "退货之后多久能拿到钱？",
-    "商品保修多久？",
-]
+import subprocess
+import sys
 
+if __name__ == "__main__":
+    path, passages = load_passages()
+    question = input("请输入你的问题：").strip()
+    results = retrieve(question, passages, top_k=1)
+
+    if not results:
+        print("没有相关资料，不调用模型")
+    else:
+        score, passage = results[0]
+
+        print("检索到的资料：")
+        print(passage)
+        print(f"相似度：{score:.4f}")
+
+        prompt = f"""仅根据下面资料回答问题。
+    如果资料不足，请回答“资料中没有说明”，不要猜测。
+    请注明资料来源。
+
+    问题：{question}
+
+    资料来源：{path.name}
+    资料原文：
+    {passage}
+    """
+
+
+
+        cli = Path(__file__).resolve().parent.parent / "week07" / "01_chat_cli.py"
+        subprocess.run([sys.executable, str(cli), "--temperature", "0", "--ask", prompt])
+
+
+
+
+
+
+
+
+
+
+
+'''
 for question in questions:
     print(f"\n问题：{question}")
     results = retrieve(question, passages, top_k=2)
@@ -61,3 +98,5 @@ for question in questions:
         print(f"相似度：{score:.4f}")
         print(f"来源：{path.name}")
         print(passage)
+'''
+
